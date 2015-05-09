@@ -9,4 +9,4 @@ If you can find old versions of client mods, you can install them on Mojang's be
 
 TrueCraft server is compatible with Too Many Items in server mode, which is useful for debugging.
 
-You can replace "${auth_player_name}" in minecraftArguments with any username to impersonate that user. Also good for debugging when you need to have multiple players logged in to test things.
+You can replace "${auth_player_name}" in minecraftArguments with any username to impersonate that user. Also good for debugging when you need to have multiple players logged in to test things. I keep a profile that logs in as notch in addition to my main b1.7.3 profile.
