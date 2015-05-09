@@ -4,6 +4,8 @@ Analysis is based on the decompiled source of the vanilla b1.7.3 client.
 
 **Light Opacity** is a value between [0, 255] which describes how opaque a block is.  Opaque blocks (including lava) have a light opacity of 255.  Other values for light opacity are between [0, 15].
 
+**Block Light Value** is a value between [0, 15] which describes how bright a voxel is or how emissive a block type is (I will use this term in the context of describing Block Types as well as Voxels in the World).  **Sky Light Value** is a value between [0, 15] which describes how much skylight a voxel receives.  A voxel that is exposed to the sky has a sky light value of 15.  **Light Value** will be used as a generalization of both these terms.
+
 # Analysis
 
 Each chunk maintains a height map (a 2D array, byte[Z][X]).  The value for each index is the y-coordinate of the first block (starting from the top, y=127) in that column for which the block below does not have a **Light Opacity** equal to zero.  A separate per-chunk variable stores the y-coordinate of the lowest block but I'm currently unsure what it is used for.
@@ -43,3 +45,13 @@ World::ScheduleLightingUpdate(Kind, BoundingBox)
         scheduledLightingUpdates.enqueue( BlockLightingOperation(BoundingBox) )
 }
 ```
+
+On execution of a **LightingOperations**, a new **LightValue**, `C` is computed for each voxel within the **LightingOperations** bounding box.  The bounding box is enumerated in X->Z->Y order (X is outermost) starting from the minimum extent along each respective axis.
+
+* For a **BlockLightingOperation**, `C` is computed as the maximum of the **Block Light Value** for the block type at (X,Z,Y), and the **Block Light Value** from its brightest neighboring voxel minus the **Light Opacity** for the block type at (X,Z,Y).  If the block type at (X,Z,Y) has a **Light Opacity** >= 15 and a **Block Light Value** of 0, `C` is 0.
+
+    If `C` is equal to the current **Block Light Value** for the voxel at (X,Z,Y), execution proceeds to the next voxel in the bounding box.  Otherwise, `C` is stored as the new **Block Light Value** for the voxel at (X,Z,Y) and a **Block Light Value** of `C - 1` is propagated to the voxel's preceding neighbors along each axis (X-1, Y-1, Z-1).  A **Block Light Value** of `C - 1` is also propagated to the voxel's succeeding neighbors along each axis (X+1, Y+1, Z+1) iff `X+1`, `Y+1`, and `Z+1` are greater than the bounding box's maximum extents along each respective axis.
+
+* For a **SkyLightingOperation**, this value is computed as the maximum of 15 (If the voxel is exposed to the sky), and the **Block Light Value** from its brightest neighboring voxel minus the **Light Opacity** for the block type at (X,Z,Y).  If the block type at (X,Z,Y) has a **Light Opacity** >= 15 and the voxel is not exposed to the sky, the computed **Sky Light Value** for the voxel is 0.
+
+    If `C` is equal to the current **Sky Light Value** for the voxel at (X,Z,Y), execution proceeds to the next voxel in the bounding box.  Otherwise, `C` is stored as the new **Sky Light Value** for the voxel at (X,Z,Y) and a **Sky Light Value** of `C - 1` is propagated to the voxel's preceding neighbors along each axis (X-1, Y-1, Z-1).  A **Sky Light Value** of `C - 1` is also propagated to the voxel's succeeding neighbors along each axis (X+1, Y+1, Z+1) iff `X+1`, `Y+1`, and `Z+1` are greater than the bounding box's maximum extents along each respective axis.
