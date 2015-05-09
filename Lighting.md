@@ -101,3 +101,5 @@ BlockLightingOperation::execute()
     }
 }
 ```
+
+The operation for propagating light to a neighboring block is rather simple.  A quick check is performed to skip the case where the propagated value matches the current **Light Value** for the neighbor or if light is attempting to be propagated into a voxel containing a block with an emissiveness > the propagated value (or a block exposed to the sky for sky light propagation).  If both of these checks fail, a new **LightingOperation** with bounding box of 1x1x1 (corresponding to the neighbor's coordinates) is created and enqueued.
