@@ -19,19 +19,19 @@ The World maintains a LIFO queue of scheduled **LightingOperations** (up to 1000
 As discussed previously, **LightingOperations** are created and enqueued by the World in response to some other object requesting an update for a given BoundingBox (in world coordinates, of course).  The algorithm is shown below.  Notch's implementation includes checks which immediately returns from the subroutine if there are 50 or more levels of recursion.  However, it is not clear how this subroutine could be invoked recursively.
 
 ```
-World::ScheduleLightingUpdate(Kind, BoundingBox) -> Void
+World::ScheduleLightingUpdate(Kind, BoundingBox)
 {
     // No idea
     if blockExists(BoundingBox.centerX, 64, BoundingBox.centerY) == false then
         return
 
     // Notch's implementation asks the chunk containing BoundingBox.Center if it wants to
-    // prevent this update from being scheduled.  AFAICT it always returns false.
+    // prevent this update from being scheduled.  Only empty chunks return true.
 
     // Iterate over the last five scheduled lighting updates, but ignore SkyLightingOperations.
     for (lightingUpdate in scheduledLightingUpdates.reverseEnumerator[0..<5])
         if lightingUpdate is BlockLightingOperation then
-            // Merge will only succeed the intersection of BoundingBox and lightingUpdate.BoundingBox 
+            // Merge will only succeed the complement of BoundingBox and lightingUpdate.BoundingBox 
             // is two or fewer blocks along each axis AND 
             // MergedBoundingBox.Volume - lightingUpdate.BoundingBox.Volume <= 2.
             if lightingUpdate.tryToMergeWith(BoundingBox) then
