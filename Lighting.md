@@ -1,14 +1,20 @@
+Analysis is based on the decompiled source of the vanilla b1.7.3 client.
+
 # Terms
 
-**Light Opacity** is a value between [0, 255] which describes how opaque a block is.  Opaque blocks (including lava) have a light opacity of 255.  Other values for light opacity are close to zero (and I suspect they won't be above 15).
+**Light Opacity** is a value between [0, 255] which describes how opaque a block is.  Opaque blocks (including lava) have a light opacity of 255.  Other values for light opacity are between [0, 15].
 
 # Analysis
 
 Each chunk maintains a height map (a 2D array, byte[Z][X]).  The value for each index is the y-coordinate of the first block (starting from the top, y=127) in that column for which the block below does not have a **Light Opacity** equal to zero.  A separate per-chunk variable stores the y-coordinate of the lowest block but I'm currently unsure what it is used for.
 
-The actual (re)lighting is handled by distinct **LightingOperations** objects which are essentially a bounding box + lighting logic.  These objects are created by the World object in response to some other object scheduling a lighting update for a given bounding box, and enqueued for later execution.  For instance, when a block in a chunk is modified, the chunk schedules are lighting update with a 1x1x1 bounding box for the modified coordinate.
+(Re)Lighting is not a one step process.  Rather, it occurs over multiple iterations, which may span multiple ticks of the game loop, until a new state of equilibrium has been reached.  
 
-A **LightingOperation** can be for either Block or Skylight.  I shall refer to these distinct cases as **BlockLightingOperation** and **SkyLightingOperation** (though Notch used the same class for both, with conditional checks littered throughout).
+The actual (re)lighting is handled by distinct **LightingOperations** objects which are essentially a bounding box + lighting logic.  These objects are created by the World object in response to some other object requesting a lighting update for a given bounding box, and enqueued for later execution.  For instance, when a block in a chunk is modified, the chunk requests a lighting update with a 1x1x1 bounding box corresponding to the modified coordinate.
+
+A **LightingOperation** can be for either Block or Skylight.  I shall refer to these distinct cases as **BlockLightingOperation** and **SkyLightingOperation** (though Notch used the same class for both, with conditional checks).
+
+The World maintains a LIFO queue of scheduled **LightingOperations** (up to 1000000 before the game aborts).  On each iteration of the game loop up to 500 **LightingOperations** are dequeued and executed.  Note that the execution of a **LightingOperations** will likely cause additional **LightingOperations** to be enqueued.  Because the this is a LIFO queue, these new **LightingOperations**  will be executed before older **LightingOperations**.  This subroutine returns a boolean indicating if it was able to completely empty the queue before reaching the 500 limit.  This is necessary because world generation + initial simulation use this same subroutine to light the world but it will invoke it continuously until it returns `true`.
 
 ```
 World::ScheduleLightingUpdate(Kind, BoundingBox) -> Void
@@ -27,10 +33,8 @@ World::ScheduleLightingUpdate(Kind, BoundingBox) -> Void
                 return
 
     if Kind == .Sky then
-        lightingUpdate.enqueue( SkyLightingOperation(BoundingBox) )
+        scheduledLightingUpdates.enqueue( SkyLightingOperation(BoundingBox) )
     else if Kind == .Block then
-        lightingUpdate.enqueue( BlockLightingOperation(BoundingBox) )
+        scheduledLightingUpdates.enqueue( BlockLightingOperation(BoundingBox) )
 }
 ```
-
-(Re)Lighting is not a one step process.  Rather, it occurs over many iterations (ticks?) until a new state of equilibrium has been reached.
