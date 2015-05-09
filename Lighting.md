@@ -31,7 +31,7 @@ World::ScheduleLightingUpdate(Kind, BoundingBox)
     // prevent this update from being scheduled.  Only empty chunks return true.
 
     // Iterate over the last five scheduled lighting updates, but ignore SkyLightingOperations.
-    for (lightingUpdate in scheduledLightingUpdates.reverseEnumerator[0..<5])
+    for lightingUpdate in scheduledLightingUpdates.reverseEnumerator[0..<5]
         if lightingUpdate is BlockLightingOperation then
             // Merge will only succeed the complement of BoundingBox and lightingUpdate.BoundingBox 
             // is two or fewer blocks along each axis AND 
@@ -55,3 +55,49 @@ On execution of a **LightingOperations**, a new **LightValue**, `C` is computed 
 * For a **SkyLightingOperation**, this value is computed as the maximum of 15 (If the voxel is exposed to the sky), and the **Sky Light Value** from its brightest neighboring voxel minus the **Light Opacity** for the block type at (X,Z,Y).  If the block type at (X,Z,Y) has a **Light Opacity** >= 15 and the voxel is not exposed to the sky, the computed **Sky Light Value** for the voxel is 0.
 
     If `C` is equal to the current **Sky Light Value** for the voxel at (X,Z,Y), execution proceeds to the next voxel in the bounding box.  Otherwise, `C` is stored as the new **Sky Light Value** for the voxel at (X,Z,Y) and a **Sky Light Value** of `C - 1` is propagated to the voxel's preceding neighbors along each axis (X-1, Y-1, Z-1).  A **Sky Light Value** of `C - 1` is also propagated to the voxel's succeeding neighbors along each axis (X+1, Y+1, Z+1) iff `X+1`, `Y+1`, and `Z+1` are greater than the bounding box's maximum extents along each respective axis.
+
+```
+BlockLightingOperation::execute()
+{
+    for (X,Z,Y) in BoundingBox
+    {
+        if World.hasNonEmptyChunkContainingCoordinates(X, Z) == false then
+            continue
+
+        var voxel := World.getVoxelAt(X,Y,Z)
+
+        let currentVoxelLight := voxel.blockLight //voxel.skyLight for SkyLightingOperation
+        var newVoxelLight := 0
+
+        // Brightness must decay by at least 1
+        let blockLightOpacity := MAX(voxel.blockType.lightOpacity, 1)
+        // For SkyLightingOperation this is 15 if (X,Z,Y) is exposed to the sky.
+        let emissiveness := voxel.blockType.blockLightValue
+
+        if blockLightOpacity < 15 or emissiveness != 0 then {
+            newVoxelLight := collectNeighboringVoxels(X,Y,Z).reduce(0, { (maxNeighborLight, neighbor) in
+                return MAX(maxNeighborLight, neighbor.blockLight /* or .skyLight */)
+            })
+
+            newVoxelLight := MAX(newVoxelLight - blockLightOpacity, emissiveness, 0)
+        }
+
+        if newVoxelLight != currentVoxelLight then {
+            voxel.blockLight /* or .skyLight */ := newVoxelLight
+
+            let propagatedLightValue := MAX(newVoxelLight - 1, 0)
+
+            // .. or neighborSkyLightPropagationChanged
+            World.neighborBlockLightPropagationChanged(X-1, Y, Z, propagatedLightValue)
+            World.neighborBlockLightPropagationChanged(X, Y-1, Z, propagatedLightValue)
+            World.neighborBlockLightPropagationChanged(X, Y, Z-1, propagatedLightValue)
+            if X+1 >= BoundingBox.maximumX then
+                World.neighborBlockLightPropagationChanged(X+1, Y, Z, propagatedLightValue)
+            if Y+1 >= BoundingBox.maximumY then
+                World.neighborBlockLightPropagationChanged(X, Y+1, Z, propagatedLightValue)
+            if Z+1 >= BoundingBox.maximumZ then
+                World.neighborBlockLightPropagationChanged(X, Y, Z+1, propagatedLightValue)
+        }        
+    }
+}
+```
