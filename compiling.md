@@ -8,6 +8,6 @@ Feel free to edit this page with additional platforms. After compiling, binaries
 
 # Arch Linux
 
-1. Install `mono` from community and `nuget` from the AUR
+1. Install `mono` from community and `nuget` from extra
 2. Clone TrueCraft and run `nuget restore`
 3. Run `xbuild`
