@@ -118,3 +118,23 @@ Face-color is the product of three inputs
 
 This is a color vended by the Block object.  The default implementation returns white [1,1,1].
 
+_TODO - Grass blocks have special behavior here..._
+
+#### A Magic Constant
+
+This value is used to force the sides of a block which face the sun (Top, East, West) to always be slightly brighter than those which do not (Bottom, North, South).  An example can be seen here: https://imgrush.com/G-b9vJw6jroW.  The difference is noticeable even if the block is not exposed to sunlight.
+
+This effect is accomplished by multiplying the color of the face by a constant that is specific to the face's direction.
+
+* Top - 1.0
+* East/West - 0.8
+* North/South - 0.6
+* Bottom - 0.5
+
+#### Brightness
+
+This is the brightness of the neighboring *voxel* for the face being tessellated.  For example, when tessellating the bottom face, look at the brightness of the voxel at [x, y-1, z].  If the face does not lie along the bounds of the voxel, e.g. farmland, the brightness of the voxel is used instead (but just for that face).  This check is not applied for bottom faces which are always assumed to lie perfectly along the bottom edge of the voxel.
+
+_TODO - Discuss special blocks (torches, ladders, fences, ...)_
+
+_Finish discussing how to compute the Brightness..._
