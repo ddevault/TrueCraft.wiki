@@ -137,4 +137,8 @@ This is the brightness of the neighboring *voxel* for the face being tessellated
 
 _TODO - Discuss special blocks (torches, ladders, fences, ...)_
 
-_Finish discussing how to compute the Brightness..._
+The brightness for a voxel is the maximum of the **Sky Light Value** minus the **subtracted skylight**, and the **Block Light Value**.  The **subtracted skylight** varies depending upon the time of day.  It is zero during full daylight.
+
+Because the brightness value is an integer between [0-15], Notch uses it as an index into a "Light Brightness Table" which returns the actual brightness as a floating point value.  This also allows Notch to customize the relationship between the brightness as it is used for gameplay purposes, and the brightness as it affects rendering.  In vanilla Minecraft, this relationship is customized per-dimension.
+
+_TODO - The table..._
