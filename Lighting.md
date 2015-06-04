@@ -103,3 +103,18 @@ BlockLightingOperation::execute()
 ```
 
 The operation for propagating light to a neighboring block is rather simple.  A quick check is performed to skip the case where the propagated value matches the current **Light Value** for the neighbor or if light is attempting to be propagated into a voxel containing a block with an emissiveness > the propagated value (or a block exposed to the sky for sky light propagation).  If both of these checks fail, a new **LightingOperation** with bounding box of 1x1x1 (corresponding to the neighbor's coordinates) is created and scheduled (using ScheduleLightingUpdate, so it may be merged with another operation).
+
+# Rendering
+
+The vertex buffer for a tessellation has four attributes: position, normal, u/v coordinates, and color.  The color attribute is composed of four channels, RGBA, each represented as an unsigned byte [0-255].  Like all attributes, color is specified per vertex.  During rasterization the lerp'd RGBA values from the color attributes for the current primitive are multiplied with the RGBA values from the corresponding texel to produce the final diffuse color for the fragment.
+
+_NOTE: I will describe colors as ordered pairs of floating point values._
+
+When Minecraft builds the mesh for a block, vertex color is kept consistent across all vertices that compose the primitives for a given face.  So the vertices in the primitives that makeup the top-face share the same vertex color, the vertices in the primitives that makeup the bottom-face share the same vertex color, etc.  Additionally, these vertex colors are always opaque (any transparency in the final diffuse color comes from the texture).
+
+Face-color is the product of three inputs
+
+#### Block Color
+
+This is a color vended by the Block object.  The default implementation returns white [1,1,1].
+
