@@ -106,25 +106,23 @@ The operation for propagating light to a neighboring block is rather simple.  A 
 
 # Rendering
 
-The vertex buffer for a tessellation has four attributes: position, normal, u/v coordinates, and color.  The color attribute is composed of four channels, RGBA, each represented as an unsigned byte [0-255].  Like all attributes, color is specified per vertex.  During rasterization the lerp'd RGBA values from the color attributes for the current primitive are multiplied with the RGBA values from the corresponding texel to produce the final diffuse color for the fragment.
+The vertex buffer for a tessellation has four attributes: position, normal, u/v coordinates, and color.  The color attribute is composed of four channels, RGBA, each represented as an unsigned byte [0-255].  Like all attributes, color is specified per vertex.  During rasterization the lerp'd RGBA values from the color attributes of the primitive being rasterized are multiplied with the RGBA values from the corresponding texel to produce the final diffuse color for the fragment.
 
 _NOTE: I will describe colors as ordered pairs of floating point values._
 
-When Minecraft builds the mesh for a block, vertex color is kept consistent across all vertices that compose the primitives for a given face.  So the vertices in the primitives that makeup the top-face share the same vertex color, the vertices in the primitives that makeup the bottom-face share the same vertex color, etc.  Additionally, these vertex colors are always opaque (any transparency in the final diffuse color comes from the texture).
+When Minecraft builds the mesh for a block, vertex color is kept consistent across all the vertices that compose each primitive for a given face.  So the vertices in the primitives that makeup the top-face share the same vertex color, the vertices in the primitives that makeup the bottom-face share the same vertex color, etc.  Colors are always opaque (any transparency in the final diffuse color comes from the texture).
 
-Face-color is the product of three inputs
+Face-color is the multiplicative product of the following three inputs:
 
 #### Block Color
 
-This is a color vended by the Block object.  The default implementation returns white [1,1,1].
-
-_TODO - Grass blocks have special behavior here..._
+This is a color vended by the Voxel being tessellated.  The default implementation returns white [1,1,1].  When tessellating a voxel containing a grass block, this input is ignored for all but the top face.
 
 #### A Magic Constant
 
-This value is used to force the sides of a block which face the sun (Top, East, West) to always be slightly brighter than those which do not (Bottom, North, South).  An example can be seen here: https://imgrush.com/G-b9vJw6jroW.  The difference is noticeable even if the block is not exposed to sunlight.
+This value is used to force the faces of a block which are perpendicular the celestial axis (Top, East, West) to always be slightly brighter than those which are not (Bottom, North, South).  An example can be seen here: https://imgrush.com/G-b9vJw6jroW.  The difference is noticeable even if the block is not exposed to sunlight.
 
-This effect is accomplished by multiplying the color of the face by a constant that is specific to the face's direction.
+This effect is accomplished by multiplying the face-color by a constant specific to the face.
 
 * Top - 1.0
 * East/West - 0.8
@@ -133,12 +131,20 @@ This effect is accomplished by multiplying the color of the face by a constant t
 
 #### Brightness
 
-This is the brightness of the neighboring *voxel* for the face being tessellated.  For example, when tessellating the bottom face, look at the brightness of the voxel at [x, y-1, z].  If the face does not lie along the bounds of the voxel, e.g. farmland, the brightness of the voxel is used instead (but just for that face).  This check is not applied for bottom faces which are always assumed to lie perfectly along the bottom edge of the voxel.
+This is actually the brightness of the neighboring *voxel* in the direction of the face being tessellated.  For example, when tessellating the bottom face, look at the brightness of the voxel at (x, y-1, z).  If the model for the block occupying the voxel does not completely fill the space within that voxel, the brightness for the inset faces is that of the voxel.  This check is not applied for bottom faces which are assumed to never be inset (for standard blocks).
 
 _TODO - Discuss special blocks (torches, ladders, fences, ...)_
 
-The brightness for a voxel is the maximum of the **Sky Light Value** minus the **subtracted skylight**, and the **Block Light Value**.  The **subtracted skylight** varies depending upon the time of day.  It is zero during full daylight.
+The brightness for a voxel is the maximum of its **Sky Light Value** minus the **subtracted skylight**, and the **Block Light Value**.  The **subtracted skylight** varies with the current celestial angle.  It is zero during full daylight.
 
-Because the brightness value is an integer between [0-15], Notch uses it as an index into a "Light Brightness Table" which returns the actual brightness as a floating point value.  This also allows Notch to customize the relationship between the brightness as it is used for gameplay purposes, and the brightness as it affects rendering.  In vanilla Minecraft, this relationship is customized per-dimension.
+```
+let brightness = MAX(voxel.skyLight - skylightSubtracted, voxel.blockLight)
+```
 
-_TODO - The table..._
+_TODO - Discuss special blocks (stairs, farmland, slabs)_
+
+The above value is an integer between [0-15] which Notch uses to index into a lookup table containing the actual brightness as a floating point value.  This also allows for customizing the relationship between the brightness as it is used for gameplay purposes vs rendering.  In vanilla Minecraft, a different lookup table is used for each dimension.
+
+The lookup table is a 1-dimensional array of size 16.
+
+**Overworld:** [0.05, 0.067, 0.085, 0.106, 0.129, 0.156, 0.186, 0.221, 0.261, 0.309, 0.367, 0.437, 0.525, 0.638, 0.789, 1.0]
