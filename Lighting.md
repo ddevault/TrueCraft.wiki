@@ -108,7 +108,7 @@ The operation for propagating light to a neighboring block is rather simple.  A 
 
 The vertex buffer for a tessellation has four attributes: position, normal, u/v coordinates, and color.  The color attribute is composed of four channels, RGBA, each represented as an unsigned byte [0-255].  Like all attributes, color is specified per vertex.  During rasterization the lerp'd RGBA values from the color attributes of the primitive being rasterized are multiplied with the RGBA values from the corresponding texel to produce the final diffuse color for the fragment.
 
-_NOTE: I will describe colors as ordered pairs of floating point values._
+_NOTE: I will describe colors as ordered pairs of floating point values [R, G, B]._
 
 When Minecraft builds the mesh for a block, vertex color is kept consistent across all the vertices that compose each primitive for a given face.  So the vertices in the primitives that makeup the top-face share the same vertex color, the vertices in the primitives that makeup the bottom-face share the same vertex color, etc.  Colors are always opaque (any transparency in the final diffuse color comes from the texture).
 
@@ -116,7 +116,9 @@ Face-color is the multiplicative product of the following three inputs:
 
 #### Block Color
 
-This is a color vended by the Voxel being tessellated.  The default implementation returns white [1,1,1].  When tessellating a voxel containing a grass block, this input is ignored for all but the top face.
+This is a color vended by the Voxel being tessellated.  The default implementation returns white [1,1,1].  Grass, Leaves, Tall Grass return different a different color depending upon their metadata and the temperature & humidity of the voxel.  Redstone wire returns [0.5, 0, 0].
+
+When tessellating a grass block, this input is ignored for all but the top face.  A second tessellation pass is then performed for the sides of the grass block.  During this pass, the texture is set to #38 (in terrain.png) and the BlockColor is used to apply the proper color to the green parts.
 
 #### A Magic Constant
 
@@ -135,10 +137,10 @@ This is actually the brightness of the neighboring *voxel* in the direction of t
 
 _TODO - Discuss special blocks (torches, ladders, fences, ...)_
 
-The brightness for a voxel is the maximum of its **Sky Light Value** minus the **subtracted skylight**, and the **Block Light Value**.  The **subtracted skylight** varies with the current celestial angle.  It is zero during full daylight.
+The brightness for a voxel is the maximum of the block's **Block Light Value** (emissive), the voxel's **Sky Light Value** minus the **subtracted skylight**, and the voxel's **Block Light Value**.  The **subtracted skylight** varies with the current celestial angle.  It is zero during full daylight.
 
 ```
-let brightness = MAX(voxel.skyLight - skylightSubtracted, voxel.blockLight)
+let brightness = MAX(voxel.blockType blockLightValue, voxel.skyLight - skylightSubtracted, voxel.blockLight)
 ```
 
 For a voxel containing Stairs, Farmland, or a Slab block, the brightness of the brightest neighbor (excluding the bottom neighbor) is used instead.
@@ -147,5 +149,5 @@ The above value is an integer between [0-15] which Notch uses to index into a lo
 
 The lookup table is a 1-dimensional array of size 16.
 
-**Overworld:** [0.05, 0.067, 0.085, 0.106, 0.129, 0.156, 0.186, 0.221, 0.261, 0.309, 0.367, 0.437, 0.525, 0.638, 0.789, 1.0]
-**Neather:** [0.1, 0.116, 0.133, 0.153, 0.175, 0.2, 0.229, 0.262, 0.3, 0.345, 0.4, 0.467, 0.55, 0.657, 0.8, 1.0]
+* Overworld: [0.05, 0.067, 0.085, 0.106, 0.129, 0.156, 0.186, 0.221, 0.261, 0.309, 0.367, 0.437, 0.525, 0.638, 0.789, 1.0]
+*Neather: [0.1, 0.116, 0.133, 0.153, 0.175, 0.2, 0.229, 0.262, 0.3, 0.345, 0.4, 0.467, 0.55, 0.657, 0.8, 1.0]
