@@ -137,7 +137,7 @@ This is actually the brightness of the neighboring *voxel* in the direction of t
 
 _TODO - Discuss special blocks (torches, ladders, fences, ...)_
 
-The brightness for a voxel is the maximum of the block's **Block Light Value** (emissive), the voxel's **Sky Light Value** minus the **subtracted skylight**, and the voxel's **Block Light Value**.  The **subtracted skylight** varies with the current celestial angle.  It is zero during full daylight.
+The brightness for a voxel is the maximum of the block's **Block Light Value** (emissive), the voxel's **Sky Light Value** minus the **subtracted skylight**, and the voxel's **Block Light Value**.  The **subtracted skylight** varies with the current celestial angle and other factors.
 
 ```
 let brightness = MAX(voxel.blockType.blockLightValue, voxel.skyLight - skylightSubtracted, voxel.blockLight)
@@ -151,4 +151,4 @@ The lookup table is a 1-dimensional array of size 16.
 
 * Overworld: [0.05, 0.067, 0.085, 0.106, 0.129, 0.156, 0.186, 0.221, 0.261, 0.309, 0.367, 0.437, 0.525, 0.638, 0.789, 1.0]
 
-*Neather: [0.1, 0.116, 0.133, 0.153, 0.175, 0.2, 0.229, 0.262, 0.3, 0.345, 0.4, 0.467, 0.55, 0.657, 0.8, 1.0]
+* Neather: [0.1, 0.116, 0.133, 0.153, 0.175, 0.2, 0.229, 0.262, 0.3, 0.345, 0.4, 0.467, 0.55, 0.657, 0.8, 1.0]
