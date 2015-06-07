@@ -108,21 +108,21 @@ The operation for propagating light to a neighboring block is rather simple.  A 
 
 The vertex buffer for a tessellation has four attributes: position, normal, u/v coordinates, and color.  The color attribute is composed of four channels, RGBA, each represented as an unsigned byte [0-255].  Like all attributes, color is specified per vertex.  During rasterization the lerp'd RGBA values from the color attributes of the primitive being rasterized are multiplied with the RGBA values from the corresponding texel to produce the final diffuse color for the fragment.
 
-_NOTE: I will describe colors as ordered pairs of floating point values [R, G, B]._
-
 When Minecraft builds the mesh for a block, vertex color is kept consistent across all the vertices that compose each primitive for a given face.  So the vertices in the primitives that makeup the top-face share the same vertex color, the vertices in the primitives that makeup the bottom-face share the same vertex color, etc.  Colors are always opaque (any transparency in the final diffuse color comes from the texture).
 
 Face-color is the multiplicative product of the following three inputs:
 
 #### Block Color
 
-This is a color vended by the Voxel being tessellated.  The default implementation returns white [1,1,1].  Grass, Leaves, Tall Grass return different a different color depending upon their metadata and the temperature & humidity of the voxel.  Redstone wire returns [0.5, 0, 0].
+This is a color vended by the Voxel being tessellated.  The default implementation returns white (1.0f, 1.0f, 1.0f).  Grass, Leaves, Tall Grass return different a different color depending upon their metadata and the temperature & humidity of the voxel.  Redstone wire returns a dark red (0.5f, 0f, 0f).
 
 When tessellating a grass block, this input is ignored for all but the top face.  A second tessellation pass is then performed for the sides of the grass block.  During this pass, the texture is set to #38 (in terrain.png) and the BlockColor is used to apply the proper color to the green parts.
 
 #### A Magic Constant
 
-This value is used to force the faces of a block which are perpendicular the celestial axis (Top, East, West) to always be slightly brighter than those which are not (Bottom, North, South).  An example can be seen here: https://imgrush.com/G-b9vJw6jroW.  The difference is noticeable even if the block is not exposed to sunlight.
+This value is used to force the faces of a block which are perpendicular the celestial axis (Top, East, West) to always be slightly brighter than those which are not (Bottom, North, South).  The difference is noticeable even if the block is not exposed to sunlight.  An example can be seen here:
+
+![](https://imgrush.com/G-b9vJw6jroW.png)
 
 This effect is accomplished by multiplying the face-color by a constant specific to the face.
 
