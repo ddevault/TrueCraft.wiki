@@ -4,11 +4,35 @@ Analysis is based on the decompiled source of the vanilla b1.7.3 client.
 
 **Light Opacity** is a value between [0, 255] which describes how opaque a block is.  Opaque blocks (including lava) have a light opacity of 255.  Other values for light opacity are between [0, 15].
 
-**Block Light Value** is a value between [0, 15] which describes how bright a voxel is or how emissive a block type is (I will use this term in the context of describing Block Types as well as Voxels in the World).  **Sky Light Value** is a value between [0, 15] which describes how much skylight a voxel receives.  A voxel that is exposed to the sky has a sky light value of 15.  **Light Value** will be used as a generalization of both these terms.
+**Block Light Value** is a value between [0, 15] which describes how bright a voxel is or how emissive a block type is (I will use this term in the context of describing Block Types as well as Voxels in the World).  **Sky Light Value** is a value between [0, 15] which describes how much skylight a voxel receives.  **Light Value** will be used as a generalization of both these terms.
 
 # Analysis
 
-Each chunk maintains a height map (a 2D array, byte[Z][X]).  The value for each index is the y-coordinate of the first block (starting from the top, y=127) in that column for which the block below does not have a **Light Opacity** equal to zero.  A separate per-chunk variable stores the y-coordinate of the lowest block but I'm currently unsure what it is used for.
+Each chunk maintains a height map (a 2D array, byte[Z][X]).  The value for each index is the y-coordinate of the first block (starting from the top, y=127) in that column for which the block below does not have a **Light Opacity** equal to zero.  I will refer to this voxel, and all voxels above it, as being "above the height map"; the remaining voxels in that column are "below the height map" (Picture a plane that lies above the top of the first (semi) opaque block in the column as the separator).
+
+A separate per-chunk variable stores the y-coordinate of the lowest block but I'm currently unsure what it is used for.
+
+```
+Chunk::generateHeightMap()
+{
+    for (X,Z in 0..<ChunkBaseSize)
+    {
+        var h = ChunkHeight - 1;
+
+        while (h > 0)
+        {
+            let blockLightOpacityForBottomNeighbor := Chunk.getVoxelAt(X, h-1, Z).blockType.lightOpacity
+
+            if blockLightOpacityForBottomNeighbor != 0 then {
+                Chunk.heightMap[z][x] := h
+                break
+            }
+
+            h := h - 1
+        }
+    }
+}
+```
 
 (Re)Lighting is not a one step process.  Rather, it occurs over multiple iterations, which may span multiple ticks of the game loop, until a new state of equilibrium has been reached.  
 
@@ -52,7 +76,7 @@ On execution of a **LightingOperations**, a new **LightValue**, `C` is computed 
 
     If `C` is equal to the current **Block Light Value** for the voxel at (X,Z,Y), execution proceeds to the next voxel in the bounding box.  Otherwise, `C` is stored as the new **Block Light Value** for the voxel at (X,Z,Y) and a **Block Light Value** of `C - 1` is propagated to the voxel's preceding neighbors along each axis (X-1, Y-1, Z-1).  A **Block Light Value** of `C - 1` is also propagated to the voxel's succeeding neighbors along each axis (X+1, Y+1, Z+1) iff `X+1`, `Y+1`, and `Z+1` are greater than the bounding box's maximum extents along each respective axis.
 
-* For a **SkyLightingOperation**, this value is computed as the maximum of 15 (If the voxel is exposed to the sky), and the **Sky Light Value** from its brightest neighboring voxel minus the **Light Opacity** for the block type at (X,Z,Y).  If the block type at (X,Z,Y) has a **Light Opacity** >= 15 and the voxel is not exposed to the sky, the computed **Sky Light Value** for the voxel is 0.
+* For a **SkyLightingOperation**, this value is computed as the maximum of 15 (If the voxel is above the height map), and the **Sky Light Value** from its brightest neighboring voxel minus the **Light Opacity** for the block type at (X,Z,Y).  If the block type at (X,Z,Y) has a **Light Opacity** >= 15 and the voxel is below the height map, the computed **Sky Light Value** for the voxel is always 0.
 
     If `C` is equal to the current **Sky Light Value** for the voxel at (X,Z,Y), execution proceeds to the next voxel in the bounding box.  Otherwise, `C` is stored as the new **Sky Light Value** for the voxel at (X,Z,Y) and a **Sky Light Value** of `C - 1` is propagated to the voxel's preceding neighbors along each axis (X-1, Y-1, Z-1).  A **Sky Light Value** of `C - 1` is also propagated to the voxel's succeeding neighbors along each axis (X+1, Y+1, Z+1) iff `X+1`, `Y+1`, and `Z+1` are greater than the bounding box's maximum extents along each respective axis.
 
@@ -71,7 +95,7 @@ BlockLightingOperation::execute()
 
         // Brightness must decay by at least 1
         let blockLightOpacity := MAX(voxel.blockType.lightOpacity, 1)
-        // For SkyLightingOperation this is 15 if (X,Z,Y) is exposed to the sky.
+        // For SkyLightingOperation this is 15 if (X,Z,Y) is above the height map.
         let emissiveness := voxel.blockType.blockLightValue
 
         if blockLightOpacity < 15 or emissiveness != 0 then {
@@ -102,7 +126,7 @@ BlockLightingOperation::execute()
 }
 ```
 
-The operation for propagating light to a neighboring block is rather simple.  A quick check is performed to skip the case where the propagated value matches the current **Light Value** for the neighbor or if light is attempting to be propagated into a voxel containing a block with an emissiveness > the propagated value (or a block exposed to the sky for sky light propagation).  If both of these checks fail, a new **LightingOperation** with bounding box of 1x1x1 (corresponding to the neighbor's coordinates) is created and scheduled (using ScheduleLightingUpdate, so it may be merged with another operation).
+The operation for propagating light to a neighboring voxel is rather simple.  When propagating the result of a **SkyLightingOperation**, Notch first checks if the neighbor is at or above the height map.  If so, the propagatedLightValue is set to 15.  When propagating the result of a **BlockLightingOperation**, Notch first checks if the neighboring block's emissiveness is greater than the propagatedLightValue.  If so, the propagatedLightValue is set to the emissiveness of the neighboring block.  A final check compares the (possibly updated) propagatedLightValue to the current **Light Value** of the neighboring voxel.  If this check fails, a new **LightingOperation** with bounding box of 1x1x1 (corresponding to the neighbor's coordinates) is created and scheduled (using ScheduleLightingUpdate, so it may be merged with another operation).
 
 # Rendering
 
