@@ -2,8 +2,6 @@ There are two broad categories on this wiki:
 
 # User Guide
 
-[Compiling TrueCraft](compiling)
-
 [Connecting to a TrueCraft server](connecting)
 
 [Installing mods on Mojang's beta 1.7.3](mojang-beta-mods)
