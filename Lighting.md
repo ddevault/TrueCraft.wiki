@@ -96,7 +96,7 @@ BlockLightingOperation::execute()
         // Brightness must decay by at least 1
         let blockLightOpacity := MAX(voxel.blockType.lightOpacity, 1)
         // For SkyLightingOperation this is 15 if (X,Z,Y) is above the height map.
-        let emissiveness := voxel.blockType.blockLightValue
+        let emissiveness := voxel.blockType.luminance
 
         if blockLightOpacity < 15 or emissiveness != 0 then {
             newVoxelLight := collectNeighboringVoxels(X,Y,Z).reduce(0, { (maxNeighborLight, neighbor) in
@@ -164,7 +164,7 @@ _TODO - Discuss special blocks (torches, ladders, fences, ...)_
 The brightness for a voxel is the maximum of the block's **Block Light Value** (emissive), the voxel's **Sky Light Value** minus the **subtracted skylight**, and the voxel's **Block Light Value**.  The **subtracted skylight** varies with the current celestial angle and other factors.
 
 ```
-let brightness = MAX(voxel.blockType.blockLightValue, voxel.skyLight - skylightSubtracted, voxel.blockLight)
+let brightness = MAX(voxel.blockType.luminance, voxel.skyLight - skylightSubtracted, voxel.blockLight)
 ```
 
 For a voxel containing Stairs, Farmland, or a Slab block, the brightness of the brightest neighbor (excluding the bottom neighbor) is used instead.
