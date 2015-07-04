@@ -2,9 +2,11 @@ Analysis is based on the decompiled source of the vanilla b1.7.3 client.
 
 # Terms
 
-**Light Opacity** is a value between [0, 255] which describes how opaque a block is.  Opaque blocks (including lava) have a light opacity of 255.  Other values for light opacity are between [0, 15].
+**Light Opacity** (sometimes referred to as Light Modifier) is a value between [0, 255] which describes how opaque a block is.  Opaque blocks (including lava) have a light opacity of 255.  Other values for light opacity are between [0, 15].
 
-**Block Light Value** is a value between [0, 15] which describes how bright a voxel is or how emissive a block type is (I will use this term in the context of describing Block Types as well as Voxels in the World).  **Sky Light Value** is a value between [0, 15] which describes how much skylight a voxel receives.  **Light Value** will be used as a generalization of both these terms.
+**Block Light Value** is a value between [0, 15] which describes how bright a voxel is.  **Sky Light Value** is a value between [0, 15] which describes how much skylight a voxel receives.  **Light Value** will be used as a generalization of both these terms.
+
+**Luminance** describes how emissive a block type (e.g. a torch) is.    
 
 # Analysis
 
@@ -40,7 +42,7 @@ The actual (re)lighting is handled by distinct **LightingOperations** objects wh
 
 A **LightingOperation** can be for either Block or Skylight.  I shall refer to these distinct cases as **BlockLightingOperation** and **SkyLightingOperation** (though Notch used the same class for both, with conditional checks).
 
-The World maintains a LIFO queue of scheduled **LightingOperations** (up to 1000000 before the game aborts).  On each iteration of the game loop up to 500 **LightingOperations** are dequeued and executed.  Note that the execution of a **LightingOperations** will likely cause additional **LightingOperations** to be enqueued.  Because the this is a LIFO queue, these new **LightingOperations**  will be executed before older **LightingOperations**.  This subroutine returns a boolean indicating if it was able to completely empty the queue before reaching the 500 limit.  This is necessary because world generation + initial simulation use this same subroutine to light the world but it will invoke it continuously until it returns `true`.
+The World maintains a LIFO queue of scheduled **LightingOperations** (up to 1000000 before the game aborts).  On each iteration of the game loop up to 500 **LightingOperations** are dequeued and executed.  Note that the execution of a **LightingOperations** will likely cause additional **LightingOperations** to be enqueued.  Because the this is a LIFO queue, these new **LightingOperations**  will be executed before older **LightingOperations**.  This subroutine returns a boolean indicating if it was able to completely empty the queue before reaching the 500 limit.  This is necessary because world generation  use this same subroutine to light the world but it will invoke it continuously until it returns `true`.
 
 As discussed previously, **LightingOperations** are created and enqueued by the World in response to some other object requesting an update for a given BoundingBox (in world coordinates, of course).  The algorithm is shown below.  Notch's implementation includes checks which immediately returns from the subroutine if there are 50 or more levels of recursion.  However, it is not clear how this subroutine could be invoked recursively.
 
@@ -72,11 +74,11 @@ World::ScheduleLightingUpdate(Kind, BoundingBox)
 
 On execution of a **LightingOperations**, a new **LightValue**, `C` is computed for each voxel within the **LightingOperations** bounding box.  The bounding box is enumerated in X->Z->Y order (X is outermost) starting from the minimum extent along each respective axis.  If there the chunk containing (X,Z,Y) is empty, execution proceeds to the next voxel.
 
-* For a **BlockLightingOperation**, `C` is computed as the maximum of the **Block Light Value** for the block type at (X,Z,Y), and the **Block Light Value** from its brightest neighboring voxel minus the **Light Opacity** for the block type at (X,Z,Y).  If the block type at (X,Z,Y) has a **Light Opacity** >= 15 and a **Block Light Value** of 0, `C` is 0.
+* For a **BlockLightingOperation**, `C` is computed as the maximum of the **Luminance** for the block type at (X,Z,Y), and the **Block Light Value** from its brightest neighboring voxel minus the **Light Opacity** for the block type at (X,Z,Y).  If the block type at (X,Z,Y) has a **Light Opacity** >= 15 and a **Luminance** of 0, `C` is 0.
 
     If `C` is equal to the current **Block Light Value** for the voxel at (X,Z,Y), execution proceeds to the next voxel in the bounding box.  Otherwise, `C` is stored as the new **Block Light Value** for the voxel at (X,Z,Y) and a **Block Light Value** of `C - 1` is propagated to the voxel's preceding neighbors along each axis (X-1, Y-1, Z-1).  A **Block Light Value** of `C - 1` is also propagated to the voxel's succeeding neighbors along each axis (X+1, Y+1, Z+1) iff `X+1`, `Y+1`, and `Z+1` are greater than the bounding box's maximum extents along each respective axis.
 
-* For a **SkyLightingOperation**, this value is computed as the maximum of 15 (If the voxel is above the height map), and the **Sky Light Value** from its brightest neighboring voxel minus the **Light Opacity** for the block type at (X,Z,Y).  If the block type at (X,Z,Y) has a **Light Opacity** >= 15 and the voxel is below the height map, the computed **Sky Light Value** for the voxel is always 0.
+* For a **SkyLightingOperation**, 'C' is computed as the maximum of 15 (If the voxel is above the height map), and the **Sky Light Value** from its brightest neighboring voxel minus the **Light Opacity** for the block type at (X,Z,Y).  If the block type at (X,Z,Y) has a **Light Opacity** >= 15 and the voxel is below the height map, the computed **Sky Light Value** for the voxel is always 0.
 
     If `C` is equal to the current **Sky Light Value** for the voxel at (X,Z,Y), execution proceeds to the next voxel in the bounding box.  Otherwise, `C` is stored as the new **Sky Light Value** for the voxel at (X,Z,Y) and a **Sky Light Value** of `C - 1` is propagated to the voxel's preceding neighbors along each axis (X-1, Y-1, Z-1).  A **Sky Light Value** of `C - 1` is also propagated to the voxel's succeeding neighbors along each axis (X+1, Y+1, Z+1) iff `X+1`, `Y+1`, and `Z+1` are greater than the bounding box's maximum extents along each respective axis.
 
@@ -126,7 +128,7 @@ BlockLightingOperation::execute()
 }
 ```
 
-The operation for propagating light to a neighboring voxel is rather simple.  When propagating the result of a **SkyLightingOperation**, Notch first checks if the neighbor is at or above the height map.  If so, the propagatedLightValue is set to 15.  When propagating the result of a **BlockLightingOperation**, Notch first checks if the neighboring block's emissiveness is greater than the propagatedLightValue.  If so, the propagatedLightValue is set to the emissiveness of the neighboring block.  A final check compares the (possibly updated) propagatedLightValue to the current **Light Value** of the neighboring voxel.  If this check fails, a new **LightingOperation** with bounding box of 1x1x1 (corresponding to the neighbor's coordinates) is created and scheduled (using ScheduleLightingUpdate, so it may be merged with another operation).
+The operation for propagating light to a neighboring voxel is rather simple.  When propagating the result of a **SkyLightingOperation**, Notch first checks if the neighbor is at or above the height map.  If so, the propagatedLightValue is set to 15.  When propagating the result of a **BlockLightingOperation**, Notch first checks if the neighboring block type's **Luminance** is greater than the propagatedLightValue.  If so, the propagatedLightValue is set to the **Luminance** of the neighboring block type.  A final check compares the (possibly updated) propagatedLightValue to the current **Light Value** of the neighboring voxel.  If this check fails, a new **LightingOperation** with bounding box of 1x1x1 (corresponding to the neighbor's coordinates) is created and scheduled (using ScheduleLightingUpdate, so it may be merged with another operation).
 
 # Rendering
 
@@ -161,7 +163,7 @@ This is actually the brightness of the neighboring *voxel* in the direction of t
 
 _TODO - Discuss special blocks (torches, ladders, fences, ...)_
 
-The brightness for a voxel is the maximum of the block's **Block Light Value** (emissive), the voxel's **Sky Light Value** minus the **subtracted skylight**, and the voxel's **Block Light Value**.  The **subtracted skylight** varies with the current celestial angle and other factors.
+The brightness for a voxel is the maximum of the block's **Luminance**, the voxel's **Sky Light Value** minus the **subtracted skylight**, and the voxel's **Block Light Value**.  The **subtracted skylight** varies with the current celestial angle and other factors.
 
 ```
 let brightness = MAX(voxel.blockType.luminance, voxel.skyLight - skylightSubtracted, voxel.blockLight)
