@@ -159,8 +159,44 @@ Chunk::afterTerrainGeneration()
             Y := Y - 1
         }
     }
+
+    for (X,Z in 0..<ChunkBaseSize)
+    {
+        Chunk::scheduleLightingUpdateForNeighborsOfColumn(X,Z)
+    }
 }
 ```
+
+After the initial quick lighting pass is performed a full lighting updated is scheduled for later execution.  Notch's method for this is somewhat indirect.  For each column in the new chunk, a **Sky Lighting Operation** is scheduled for each of the column's four neighbors.
+
+```
+Chunk::scheduleLightingUpdateForNeighborsOfColumn(X, Z)
+{
+    let maxYForColumn := heightMap[z][x]
+    World.scheduleSkyLightingUpdateForColumn(X.inWorldSpace - 1, Z.inWorldSpace, maxYForColumn)
+    World.scheduleSkyLightingUpdateForColumn(X.inWorldSpace + 1, Z.inWorldSpace, maxYForColumn)
+    World.scheduleSkyLightingUpdateForColumn(X.inWorldSpace, Z.inWorldSpace - 1, maxYForColumn)
+    World.scheduleSkyLightingUpdateForColumn(X.inWorldSpace, Z.inWorldSpace + 1, maxYForColumn)
+}
+
+World::scheduleSkyLightingUpdateForColumn(X, Z, Y)
+// Y is the height of the neighbor column requesting the update
+{
+    let maxYForColumn := getHeightMapValueForColumn(X, Z)
+    
+    // This method only relights the voxels between this column's height and
+    // the height of the neighbor column requesting the update.
+    if Y < maxYForColumn then {
+        // The neighbor column requesting this update is shorter than this column.
+        ScheduleLightingUpdate(.Sky, BoundingBox(X Y Z to X maxYForColumn Z))
+    } else if Y > maxYForColumn then {
+        // The neighbor column requesting this update is taller than this column.
+        ScheduleLightingUpdate(.Sky, BoundingBox(X maxYForColumn Z to X Y Z))
+    }
+}
+```
+
+It may first appear that no lighting updates would end up being scheduled.  However, in Notch's implementation, calling `World::getHeightMapValueForColumn()` would return 0 since the chunk has not yet been registered with the world so the second condition is always true.  In addition, lighting updates may end up being scheduled for the edge columns of existing chunks that the new chunk borders.
 
 # Rendering
 
