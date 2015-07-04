@@ -19,7 +19,7 @@ Chunk::generateHeightMap()
 {
     for (X,Z in 0..<ChunkBaseSize)
     {
-        var h = ChunkHeight - 1;
+        var h = ChunkHeight - 1
 
         while (h > 0)
         {
@@ -129,6 +129,36 @@ BlockLightingOperation::execute()
 ```
 
 The operation for propagating light to a neighboring voxel is rather simple.  When propagating the result of a **SkyLightingOperation**, Notch first checks if the neighbor is at or above the height map.  If so, the propagatedLightValue is set to 15.  When propagating the result of a **BlockLightingOperation**, Notch first checks if the neighboring block type's **Luminance** is greater than the propagatedLightValue.  If so, the propagatedLightValue is set to the **Luminance** of the neighboring block type.  A final check compares the (possibly updated) propagatedLightValue to the current **Light Value** of the neighboring voxel.  If this check fails, a new **LightingOperation** with bounding box of 1x1x1 (corresponding to the neighbor's coordinates) is created and scheduled (using ScheduleLightingUpdate, so it may be merged with another operation).
+
+## Lighting A New Chunk
+
+After terrain generation for a chunk completes, the new chunk calculates its height map (using the  technique described above) and performs a quick lighting operation to calculate the **Sky Light Value** of every voxel that is exposed to the sky, including voxels that are below one or more voxels containing a semi-transparent block.  Light spread is not calculated at this time so voxels which are below another voxel containing an opaque block are ignored.  Still, this is usually enough to give the appearance of a properly lit chunk from a distance.
+
+```
+Chunk::afterTerrainGeneration()
+{
+    generateHeightMap()
+
+    for (X,Z in 0..<ChunkBaseSize)
+    {
+        var skyLight := 15
+        var Y := ChunkHeight - 1
+
+        while Y > 0
+        {
+            var voxel := Chunk.getVoxelAt(X,Y,Z)
+            let blockLightOpacity := voxel.blockType.lightOpacity
+
+            skyLight := skyLight - blockLightOpacity
+            if skyLight > 0 then {
+                voxel.skyLight := skyLight
+            } else {
+                break
+            }
+        }
+    }
+}
+```
 
 # Rendering
 
