@@ -155,6 +155,8 @@ Chunk::afterTerrainGeneration()
             } else {
                 break
             }
+
+            Y := Y - 1
         }
     }
 }
