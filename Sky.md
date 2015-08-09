@@ -38,7 +38,7 @@ The brightness multiplier is derived from the current **celestial angle** using 
 Y = cos(celestialAngle * 2PI) * 2 + 0.5
 ```
 
-The result is clamped to to [0, 1].
+The result is clamped to [0, 1].
 
 #### Weather
 
