@@ -32,13 +32,11 @@ Only the Sky biome overrides this computation to instead return a constant (0.75
 
 #### Brightness Multiplier
 
-The brightness multiplier is derived from the current **celestial angle** using the following function:
+The brightness multiplier is derived from the current **celestial angle** using the following function with the result clamped to [0, 1]:
 
 ```
 Y = cos(celestialAngle * 2PI) * 2 + 0.5
 ```
-
-The result is clamped to [0, 1].
 
 #### Weather
 
@@ -50,7 +48,7 @@ The **World Fog Color** is derived from the current **celestial angle**.  The ex
 
 #### Overworld
 
-The **celestial angle** is transformed using the following function and the result clamped to [0, 1]:
+The **celestial angle** is transformed using the following function with the result clamped to [0, 1]:
 
 ```
 Y = cos(celestialAngle * 2PI) * 2 + 0.5
@@ -64,6 +62,34 @@ let green := 0.8470588 * Y * 0.94 + 0.06
 let blue := 1.0 * Y * 0.91 + 0.09
 ```
 
-#### Neather
+#### Nether
 
-The Neather ignores the current **celestial angle** and uses a constant (0.2, 0.03, 0.03) for the **world fog color**.
+The Nether ignores the current **celestial angle** and uses a constant (0.2, 0.03, 0.03) for the **world fog color**.
+
+# Rendering The Sky
+
+Minecraft renders the sky using a solid colored ceiling plane, floor plane, and fog.  For the lowest two visibility settings, only fog is used.  The sky is the first thing rendered in each frame.
+
+1. **Compute The Fog Color** for the frame.  
+
+2. Clear the color and depth buffers.  Fill the color buffer with the fog color.
+
+3. Orient the camera.  Aside for some minor effects, such as view bobbing, Notch avoids translating the camera until after the sky has been rendered.
+
+4. **Configure the Fog Parameters**
+
+5. Disable textures, Disable writes to the depth buffer, enable fog.
+
+6. Draw the ceiling plane.  Prepare a 128x128 plane tessellated from four equally sized quads.  The plane should have extents which are [-64, 64] along the X and Z axis (so the anchor point lies in the center).  Set the ambient color of both planes to the **world sky color**.  Draw this plane at (0, 16, 0).  This should result in the _ceiling plane_ being centered above the camera.  However, if you translated the camera prior to this step, you will also need to translate the _ceiling plane_.   
+
+7. _TODO - Sunrise/Sunset coloring_
+
+_TODO_ ...
+
+## Compute The Fog Color
+
+_Explain This_
+
+## Configure the Fog Parameters
+
+_Explain This_
