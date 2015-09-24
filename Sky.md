@@ -68,28 +68,92 @@ The Nether ignores the current **celestial angle** and uses a constant (0.2, 0.0
 
 # Rendering The Sky
 
-Minecraft renders the sky using a solid colored ceiling plane, floor plane, and fog.  For the lowest two visibility settings, only fog is used.  The sky is the first thing rendered in each frame.
+Minecraft renders the sky using a solid colored ceiling plane, floor plane, and fog.  For the lowest visibility setting, only fog is used.  The sky is the first thing rendered in each frame.
 
-1. **Compute The Fog Color** for the frame.  
+![](https://imgrush.com/td8UxJ6MbXYu.png)
 
-2. Clear the color and depth buffers.  Fill the color buffer with the fog color.
+### Clear The Frame Buffer
 
-3. Orient the camera.  Aside for some minor effects, such as view bobbing, Notch avoids translating the camera until after the sky has been rendered.
+Minecraft uses the same color for both the fog and clear color.  This helps seamlessly blend the sky planes, as well as distant objects, with the horizon as shown in the above screenshot.  To avoid overloading terms, I will refer to this color as the **atmosphere color**.
 
-4. **Configure the Fog Parameters**
+The **atmosphere color** is derived from the **world sky color**, the **world fog color**, current weather conditions, brightness of the voxel where the player entity currently resides, and whether the player entity is inside of a cloud, underwater, or under lava.
 
-5. Disable textures, Disable writes to the depth buffer, enable fog.
+1. Start with the **world fog color**
 
-6. Draw the ceiling plane.  Prepare a 128x128 plane tessellated from four equally sized quads.  The plane should have extents which are [-64, 64] along the X and Z axis (so the anchor point lies in the center).  Set the ambient color of both planes to the **world sky color**.  Draw this plane at (0, 16, 0).  This should result in the _ceiling plane_ being centered above the camera.  However, if you translated the camera prior to this step, you will also need to translate the _ceiling plane_.   
+2. Blend the **world sky color** (source) with the **atmosphere color** (destination) using the following equation for each color component:
 
-7. _TODO - Sunrise/Sunset coloring_
+  ```
+  output = destination + (source - destination) * blendFactor
+  ```
 
-_TODO_ ...
+  Notch computes the blend factor based on the user's configured draw distance - a value between [0, 2], with 0 resulting in the furthest draw distance.  A 0 draw distance setting yields a blend factor 0.29.
 
-## Compute The Fog Color
+  ```
+  let blendFactor = 1.0 - pow(1.0 - (4 - drawDistance), 0.25)
+  ```
 
-_Explain This_
+3. If it is raining... _TODO_
 
-## Configure the Fog Parameters
+4. If there is lightning... _TODO_ 
 
-_Explain This_
+5. If the player entity is inside of a cloud... _TODO_
+
+6. If the player entity is under water, set the **atmosphere color** to (0.02R, 0.02G, 0.2B), ignoring the existing value.  Then skip step seven.
+
+7. If the player entity is under lava, set the **atmosphere color** to (0.6R, 0.1R, 0.0B), ignoring the existing value.
+
+8. _TODO - Blending the voxel brightness._
+
+Clear the color buffer and depth buffer.  Fill the color buffer with the **atmosphere color**.
+
+### Orient The Camera
+
+Aside for some minor effects, such as view bobbing, Notch avoids translating the camera until after the sky has been rendered.
+
+### Configure The Fog
+
+_TODO_
+
+### Draw The Sky Plane
+
+Disable textures. Disable writes to the depth buffer. Enable fog.
+
+Prepare a 128x128 plane tessellated from four equally sized quads.  The plane should have extents which are [-64, 64] along the X and Z axis (so the anchor point lies in the center).  Set the ambient color of the plane to the **world sky color**.  Draw this plane at (0, 16, 0).  This should result in the _ceiling plane_ being centered above the camera.  However, if you translated the camera prior to this step, you will also need to translate the _ceiling plane_.  
+
+_Note: I specifically avoid mentioning units here because they don't matter, depth writes are disabled.  Geometry emitted by future draw calls will always occlude the sky plane._
+
+![](https://imgrush.com/mVQgzy_9GB24.png)
+
+### Draw The Sunrise or Sunset
+
+_TODO_
+
+### Draw The Sun
+
+_TODO_
+
+### Draw The Moon
+
+_TODO_
+
+### Draw The Stars
+
+_TODO_
+
+### Draw The Floor Plane
+
+Disable textures. Disable writes to the depth buffer. Enable fog.
+
+Prepare a 128x128 plane tessellated from four equally sized quads.  The plane should have extents which are [-64, 64] along the X and Z axis (so the anchor point lies in the center).  
+
+If the player entity is in the Nether, set the ambient color of the plane to the **world sky color**.  If the player entity is in the Overworld, set the ambient color of the plane to the **world sky color** after transforming each component using the following set of functions:
+
+```
+red = worldSkyColorRed * 0.2 + 0.04
+green = worldSkyColorGreen * 0.2 + 0.04
+blue = worldSkyColorBlue * 0.6 + 0.1
+```
+
+Draw this plane at (0, -16, 0).  This should result in the _floor plane_ being centered below the camera.  However, if you translated the camera prior to this step, you will also need to translate the _floor plane_.  
+
+![](https://imgrush.com/Qv88sHEJXg8e.png)
