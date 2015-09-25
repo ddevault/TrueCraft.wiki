@@ -68,15 +68,15 @@ The Nether ignores the current **celestial angle** and uses a constant (0.2, 0.0
 
 # Rendering The Sky
 
-Minecraft renders the sky using a solid colored ceiling plane, floor plane, and fog.  For the lowest visibility setting, only fog is used.  The sky is the first thing rendered in each frame.
+Minecraft renders the sky using a solid colored ceiling plane, void (bottom) plane, and fog.  For the lowest visibility setting, only fog is used.  The sky is the first thing rendered in each frame.
 
 ![](https://imgrush.com/td8UxJ6MbXYu.png)
 
 ### Clear The Frame Buffer
 
-Minecraft uses the same color for both the fog and clear color.  This helps seamlessly blend the sky planes, as well as distant objects, with the horizon as shown in the above screenshot.  To avoid overloading terms, I will refer to this color as the **atmosphere color**.
+Minecraft uses the same color for both the fog and clear color.  This helps seamlessly blend the ceiling and void planes, as well as distant objects, with the atmosphere as shown in the above screenshot.  To avoid overloading terms, I will refer to this color as the **atmosphere color**.
 
-The **atmosphere color** is derived from the **world sky color**, the **world fog color**, current weather conditions, brightness of the voxel where the player entity currently resides, and whether the player entity is inside of a cloud, underwater, or under lava.
+The **atmosphere color** is derived from the **world sky color**, the **world fog color**, current weather conditions, brightness of the voxel where the player entity currently resides, and whether the player entity is inside of a cloud, within water, or within lava.
 
 1. Start with the **world fog color**
 
@@ -98,9 +98,9 @@ The **atmosphere color** is derived from the **world sky color**, the **world fo
 
 5. If the player entity is inside of a cloud... _TODO_
 
-6. If the player entity is under water, set the **atmosphere color** to (0.02R, 0.02G, 0.2B), ignoring the existing value.  Then skip step seven.
+6. If the player entity is within water, set the **atmosphere color** to (0.02R, 0.02G, 0.2B), ignoring the existing value.  Then skip step seven.
 
-7. If the player entity is under lava, set the **atmosphere color** to (0.6R, 0.1R, 0.0B), ignoring the existing value.
+7. If the player entity is within lava, set the **atmosphere color** to (0.6R, 0.1R, 0.0B), ignoring the existing value.
 
 8. _TODO - Blending the voxel brightness._
 
@@ -112,15 +112,32 @@ Aside for some minor effects, such as view bobbing, Notch avoids translating the
 
 ### Configure The Fog
 
-_TODO_
+As mentioned previously, Minecraft uses fog to blend the ceiling plane, the void plane, and distant objects into a seamless sky.
 
-### Draw The Sky Plane
+Set the fog color to the **atmosphere color** computed previously.
+
+If the player entity is inside of a cloud... _TODO_
+
+Otherwise, if the player entity is within water:
+* set the fog mode to exponential
+* set the fog density to 0.1
+
+Otherwise, if the player entity is within lava:
+* set the fog mode to exponential
+* set the fog density to 2.0
+
+Otherwise:
+* set the fog mode to linear
+* set the fog start to 0.
+* set the fog end to 8/10 of the distance to the view frustum's far plane.
+
+### Draw The Ceiling Plane
 
 Disable textures. Disable writes to the depth buffer. Enable fog.
 
 Prepare a 128x128 plane tessellated from four equally sized quads.  The plane should have extents which are [-64, 64] along the X and Z axis (so the anchor point lies in the center).  Set the ambient color of the plane to the **world sky color**.  Draw this plane at (0, 16, 0).  This should result in the _ceiling plane_ being centered above the camera.  However, if you translated the camera prior to this step, you will also need to translate the _ceiling plane_.  
 
-_Note: I specifically avoid mentioning units here because they don't matter, depth writes are disabled.  Geometry emitted by future draw calls will always occlude the sky plane._
+_Note: I specifically avoid mentioning units here because they don't matter.  The ceiling plane has no distance relationship with any other objects in the scene._
 
 ![](https://imgrush.com/mVQgzy_9GB24.png)
 
@@ -140,7 +157,7 @@ _TODO_
 
 _TODO_
 
-### Draw The Floor Plane
+### Draw The Void Plane
 
 Disable textures. Disable writes to the depth buffer. Enable fog.
 
@@ -154,6 +171,6 @@ green = worldSkyColorGreen * 0.2 + 0.04
 blue = worldSkyColorBlue * 0.6 + 0.1
 ```
 
-Draw this plane at (0, -16, 0).  This should result in the _floor plane_ being centered below the camera.  However, if you translated the camera prior to this step, you will also need to translate the _floor plane_.  
+Draw this plane at (0, -16, 0).  This should result in the _void plane_ being centered below the camera.  However, if you translated the camera prior to this step, you will also need to translate the _void plane_.  
 
 ![](https://imgrush.com/Qv88sHEJXg8e.png)
