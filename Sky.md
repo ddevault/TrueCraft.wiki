@@ -145,21 +145,25 @@ _Note: I specifically avoid mentioning units here because they don't matter.  Th
 
 _TODO_
 
-### Draw The Sun
+### Draw The Celestial Bodies
 
-_TODO_
+Disable fog.  Disable the alpha test. Disable writes to the depth buffer.  Enable textures.  Enable blending.  Set the blend source factor to _source alpha_.  Set the blend destination factor to _one_.
 
-### Draw The Moon
+#### Sun
 
-_TODO_
+Prepare a 60x60 plane.  The plane should have extents of [-30, 30] along the X and Z axis (so the anchor point lies in the center).  Set the ambient color of the plane to the (1R, 1G, 1B, 1 - rainFactor), where rainFactor is a value between [0, 1] (rainFactor is 0 when not raining).  Texture the plane with ```/terrain/sun.png``` from the current resource pack.  Draw this plane at (0, 100, 0) rotated along the x-axis by 360 multiplied by the **celestial angle**.  If you translated the camera prior to this step, you will also need to translate the _sun_.  
 
-### Draw The Stars
+#### Moon
+
+Prepare a 60x60 plane.  The plane should have extents of [-20, 20] along the X and Z axis (so the anchor point lies in the center).  Set the ambient color of the plane to the (1R, 1G, 1B, 1 - rainFactor), where rainFactor is a value between [0, 1] (rainFactor is 0 when not raining).  Texture the plane with ```/terrain/moon.png``` from the current resource pack.  Draw this plane at (0, -100, 0) rotated along the x-axis by 360 multiplied by the **celestial angle**.  If you translated the camera prior to this step, you will also need to translate the _moon_.  
+
+#### Stars
 
 _TODO_
 
 ### Draw The Void Plane
 
-Disable textures. Disable writes to the depth buffer. Enable fog.
+Disable textures. Disable writes to the depth buffer. Disable blending. Enable fog.
 
 Prepare a 128x128 plane tessellated from four equally sized quads.  The plane should have extents which are [-64, 64] along the X and Z axis (so the anchor point lies in the center).  
 
