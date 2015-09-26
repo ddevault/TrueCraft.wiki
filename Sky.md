@@ -102,7 +102,33 @@ The **atmosphere color** is derived from the **world sky color**, the **world fo
 
 7. If the player entity is within lava, set the **atmosphere color** to (0.6R, 0.1R, 0.0B), ignoring the existing value.
 
-8. _TODO - Blending the voxel brightness._
+8. Determine the brightness of the voxel that the bottom of the player entity resides within.  Typically this voxel will contain an Air block but if it contains a stair block, tilled field block, or slab then use the brightness of the brightest neighboring block (in all 6 directions) instead.  Note that you will need to recurse on this step if none of the neighboring blocks are air blocks.
+
+  To determine the brightness of a voxel take the maximum of the voxel's **Sky Light Value** minus the **Subtracted Sky Light**, and the voxel's **Block Light Value**.
+
+  ```
+  let brightness := MAX(voxel.skylight - subtractedSkylight, voxel. blockLight)
+  ```
+
+  The **Subtracted Sky Light** is derived from the current **celestial angle** using the following procedure:
+
+  ```
+  World::caclulateSubtractedSkyLight()
+  {
+      var subtractedSkyLight := cos(celestialAngle * 2PI) * 2.0 + 0.5
+      subtractedSkyLight := CLAMP(subtractedSkylight, 0, 1)
+  
+      // Both getRainStrength() and getThunderStrength() return 0 for clear skies.
+      subtractedSkyLight := subtractedSkyLight * (1.0 - World.getRainStrength() * 5) / 16.0
+      subtractedSkyLight := subtractedSkyLight * (1.0 - World.getThunderStrength() * 5) / 16.0
+ 
+      return (1.0 - subtractedSkyLight) * 11.0
+  }
+  ```
+
+  Once the brightness for an appropriate voxel has been determined.  Use it to index into the appropriate lookup table (based on the current dimension) listed at the bottom of the Lighting article.
+
+  _TODO - Finish this step_
 
 Clear the color buffer and depth buffer.  Fill the color buffer with the **atmosphere color**.
 
