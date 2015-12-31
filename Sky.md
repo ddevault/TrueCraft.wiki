@@ -70,7 +70,7 @@ The Nether ignores the current **celestial angle** and uses a constant (0.2, 0.0
 
 Minecraft renders the sky using a solid colored ceiling plane, void (bottom) plane, and fog.  For the lowest visibility setting, only fog is used.  The sky is the first thing rendered in each frame.
 
-![](https://imgrush.com/td8UxJ6MbXYu.png)
+![](https://sr.ht/FYu9.png)
 
 ### Clear The Frame Buffer
 
@@ -165,7 +165,7 @@ Prepare a 128x128 plane tessellated from four equally sized quads.  The plane sh
 
 _Note: I specifically avoid mentioning units here because they don't matter.  The ceiling plane has no distance relationship with any other objects in the scene._
 
-![](https://imgrush.com/mVQgzy_9GB24.png)
+![](https://sr.ht/4_UF.png)
 
 ### Draw The Sunrise or Sunset
 
@@ -203,4 +203,4 @@ blue = worldSkyColorBlue * 0.6 + 0.1
 
 Draw this plane at (0, -16, 0).  This should result in the _void plane_ being centered below the camera.  However, if you translated the camera prior to this step, you will also need to translate the _void plane_.  
 
-![](https://imgrush.com/Qv88sHEJXg8e.png)
+![](https://sr.ht/oo0L.png)
