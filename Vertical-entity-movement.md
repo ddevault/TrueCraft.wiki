@@ -46,3 +46,5 @@ If an entity jumps (presses jump key), perform these steps:
 
 1. If the entity is in water or lava, add 0.04 meters per tick to the vertical velocity.
 2. If the entity is on ground, set 0.42 meters per tick to the vertical velocity.
+
+Perform these steps before those described in "On Tick".
