@@ -41,6 +41,8 @@ If an entity is knocked back, perform these steps:
 1. Add 0.4 meters per tick to the vertical velocity.
 2. If the vertical velocity is now over 0.4 meters per tick, clamp it to 0.4 meters per tick.
 
+Apply these steps as soon as the entity is attacked and damaged.
+
 # Jumping
 If an entity jumps (presses jump key), perform these steps:
 
