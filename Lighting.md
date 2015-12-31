@@ -216,7 +216,7 @@ When tessellating a grass block, this input is ignored for all but the top face.
 
 This value is used to force the faces of a block which are perpendicular the celestial axis (Top, East, West) to always be slightly brighter than those which are not (Bottom, North, South).  The difference is noticeable even if the block is not exposed to sunlight.  An example can be seen here:
 
-![](https://imgrush.com/G-b9vJw6jroW.png)
+![](https://sr.ht/tEAL.png)
 
 This effect is accomplished by multiplying the face-color by a constant specific to the face.
 
