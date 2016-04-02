@@ -13,3 +13,7 @@ If you have read the Minecraft source and cannot contribute, you can use this wi
 [Lighting](Lighting)
 
 [Sky Rendering](Sky)
+
+[Sensitivity and Mouse Polling](Sensitivity-and-Mouse-Polling)
+
+[Vertical entity movement](Vertical-entity-movement)
