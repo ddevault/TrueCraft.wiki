@@ -14,6 +14,8 @@ If you have read the Minecraft source and cannot contribute, you can use this wi
 
 [Sky Rendering](Sky)
 
+[Entity Movement And Physics](Entity-Movement-And-Physics)
+
 [Sensitivity and Mouse Polling](Sensitivity-and-Mouse-Polling)
 
 [Vertical entity movement](Vertical-entity-movement)
