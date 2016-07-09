@@ -1,6 +1,6 @@
 Analysis is based on the decompiled source of the vanilla b1.7.3 client.
 
-_Note: Minecraft Entity movement and physics code is a tangled mess.  I will need to refer to specific method/variable in order to explain it well.  Some of these names are the original MCP names (because I couldn't think of a different one that conveys the same meaning), others I have changed._
+_Note: Minecraft Entity movement and physics code is a tangled mess.  To describe it well, I will need to disclose more of the actual Minecraft code structure than usual.  Method and variable names will be changed where practical._
 
 # Physics
 
@@ -12,7 +12,7 @@ Collision detection and resolution is primarily handled in the `Entity::moveEnti
 
 1. Create a copy of the entity's current bounding box.  Extend this bounding box by the proposed deltaX/Y/Z using the implementation shown below:
 
-```
+  ```
 BoundingBox::extend(dx, dy, dz)
 {
     if dx < 0.0 then
@@ -32,7 +32,9 @@ BoundingBox::extend(dx, dy, dz)
 }
 ```
 
-2. Collect all potentially colliding bounding boxes from blocks or entities within the extended bounding box from [1].  When searching the world for potentially colliding entities, Notch temporarily expands the query bounding box (from [1]) by 0.25 in all directions.  In Minecraft, entities can have both a bounding box and a collision bounding box, though the latter appears to only be used for resolving some implementation issues with Boats and Minecarts.  Both of these bounding boxes checked for intersection with the query bounding box.
+2. Collect all potentially colliding bounding boxes from blocks or entities within the extended bounding box from [1].  When searching the world for potentially colliding entities, Notch temporarily expands the query bounding box (from [1]) by 0.25 in all directions.
+
+  For a player entity, the only type of entity that will be found by this query are Boats.  Although the player can collide with many other entities, a Boat is the only one that inhibits movement.  Collision with entities that can be pushed are handled later (after the pushing entity has been moved).  However, a Boat or Minecart colliding with another entity will inhibit its movement.  Therefore, the query for entities potentially colliding with a Boat or Minecart will return the bounding boxes of **all** entities within the query bounding box.
 
 3. Iterate over all the bounding boxes from the previous step.  For each bounding box, determine whether its distance to the bounding box from [1] along the Y-axis is less than the proposed deltaY using the implementation shown below.  If the computed distance is less than the proposed deltaY, reduce deltaY to the computed distance.  At the end of this step, deltaY should be equal to the distance to the nearest bound box from the previous step along the Y-axis.  Offset the entities bounding box (not the copy) by the final deltaY.  Repeat this step for the X-axis and Z-axis in that order.
 
