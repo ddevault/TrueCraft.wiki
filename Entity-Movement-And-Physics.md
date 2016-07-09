@@ -2,6 +2,24 @@ Analysis is based on the decompiled source of the vanilla b1.7.3 client.
 
 _Note: Minecraft Entity movement and physics code is a tangled mess.  To describe it well, I will need to disclose more of the actual Minecraft code structure than usual.  Method and variable names will be changed where practical._
 
+# Entity Overview
+
+All entities have the following properties related to movement and physics:
+
+* `position`: The current X/Y/Z position of the entity in world space.  The position of an entity lies at the center of its bounding box along the X-axis & Z-axis, and at a variable offset from the minimum extent of entity's bounding box along the Y-axis which is referred to as the `yOffset`.  Typically an entity's `yOffset` equals its eye-height (1.62 for a player entity).  Sneaking, sleeping, dying, and other actions can change an entity's `yOffset`.
+* `velocity`: Movement in Minecraft is measured in meters-per-tick.  An entity's velocity carries over between ticks.  Almost all changes to an entity's velocity are performed by adding or multiplying other values with the existing value.
+* `boundingBox`: Axis-aligned bounding box of the entity in world space.  Because the bounding box is in world-space, Notch must keep it synchronized with entity's position (and vis-versa).  Therefore updating an entity's bounding box should also be considered to update the entity's position (and the reverse) unless otherwise noted.
+
+![](https://sr.ht/yevT.png)
+
+Living entities (players, mobs) have additional properties:
+
+* `moveForward`: The speed of movement in the direction the entity is currently facing within the horizontal plane.  Positive if moving forward, negative if moving backwards.  
+* `moveStrafe`: The speed of movement perpendicular to the direction the entity is currently facing within the horizontal plane.  Positive if moving left, negative if moving right. 
+
+Both values are reset each tick based on the current keys pressed (for players) or the actions of the A.I. (for NPCs).  They are then converted into a vector based on the entity's rotation and applied to the entity's velocity after which, they are not used any further for the remainder of the tick.
+
+
 # Player Entity Movement
 
 Player movement commands are captured once per tick by polling the state of the relevant keys on the keyboard.  Movement commands in Minecraft are as follows:
@@ -11,9 +29,10 @@ Player movement commands are captured once per tick by polling the state of the 
 * **Jump**: Applies a momentary impulse to player's vertical velocity if they are currently on the ground or in a fluid.
 * **Sneak**: Reduces the player height while also slowing movement.  Also applies some other gameplay effects.
 
-A player entity has `moveForward` and `moveStrafe` variables which are reset to 0 at the start of each tick.  If the **forward movement** key is pressed, `moveForward` is incremented by one.  If the **backwards movement** key is pressed, `moveForward` is decremented by one.  If the **strafe left** key is pressed, `moveStrafe` is incremented by one.  If the **strafe right** key is pressed, `moveStrafe` is decremented by one.  If the **sneak** key is pressed, `moveForward` and `moveStrafe` are multiplied by 0.3. 
+A player entity has `moveForward` and `moveStrafe` variables which are reset to 0 at the start of each tick.  If the **forward movement** key is pressed, `moveForward` is incremented by one.  If the **backwards movement** key is pressed, `moveForward` is decremented by one.  If the **strafe left** key is pressed, `moveStrafe` is incremented by one.  If the **strafe right** key is pressed, `moveStrafe` is decremented by one.  If the **sneak** key is pressed, `moveForward` and `moveStrafe` are multiplied by 0.3.
 
 To be continued...
+
 
 # Physics
 
@@ -21,7 +40,7 @@ Minecraft lacks a discreet physics system.  Gravity, collision, and translation 
 
 ## Collision (Movement Inhibiting)
 
-Collision detection and resolution is primarily handled in the `Entity::moveEntity` method for collisions that inhibit entity movement.  Other types of collision, such as those that generate events, are handled elsewhere.
+Collision detection and resolution is primarily handled in the `Entity::moveEntity` method for collisions that inhibit entity movement.  Other types of collision, such as those that generate events, are detected elsewhere.
 
 Given the entity's current bounding box and a proposed deltaX/Y/Z (translation) for said bounding box, this method determines what blocks or entities exist in the in-between space and modifies the deltaX/Y/Z to avoid a collision.  It then translates the entity's current bounding box by the (potentially modified) deltaX/Y/Z thereby moving the entity to its new position.
 
