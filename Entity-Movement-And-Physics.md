@@ -8,7 +8,9 @@ All entities have the following properties related to movement and physics:
 
 * `position`: The current X/Y/Z position of the entity in world space.  The position of an entity lies at the center of its bounding box along the X-axis & Z-axis, and at a variable offset from the minimum extent of entity's bounding box along the Y-axis which is referred to as the `yOffset`.  Typically an entity's `yOffset` equals its eye-height (1.62 for a player entity).  Sneaking, sleeping, dying, and other actions can change an entity's `yOffset`.
 * `velocity`: Movement in Minecraft is measured in meters-per-tick.  An entity's velocity carries over between ticks.  Almost all changes to an entity's velocity are performed by adding or multiplying other values with the existing value.
+* `size`: The entity's width and height.  The width value is used for both the width and depth of the entity, thus the bounding box of all entities has a square base.  An entity's size is set once during initialization.  It is 0.6w x 1.8h for a player entity.
 * `boundingBox`: Axis-aligned bounding box of the entity in world space.  Because the bounding box is in world-space, Notch must keep it synchronized with entity's position (and vis-versa).  Therefore updating an entity's bounding box should also be considered to update the entity's position (and the reverse) unless otherwise noted.
+* `rotationYaw`: The rotation of the entity around the vertical axis.  An entity's yaw is zero when looking in the direction of the positive Z-axis and increases as it rotates clockwise.
 
 ![](https://sr.ht/yevT.png)
 
@@ -18,6 +20,8 @@ Living entities (players, mobs) have additional properties:
 * `moveStrafe`: The speed of movement perpendicular to the direction the entity is currently facing within the horizontal plane.  Positive if moving left, negative if moving right. 
 
 Both values are reset each tick based on the current keys pressed (for players) or the actions of the A.I. (for NPCs).  They are then converted into a vector based on the entity's rotation and applied to the entity's velocity after which, they are not used any further for the remainder of the tick.
+
+![](https://sr.ht/qZTy.png)
 
 
 # Player Entity Movement
