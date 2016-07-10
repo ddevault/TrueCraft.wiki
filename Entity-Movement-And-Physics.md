@@ -24,18 +24,74 @@ Both values are reset each tick based on the current keys pressed (for players) 
 ![](https://sr.ht/qZTy.png)
 
 
-# Player Entity Movement
+# Entity Movement
 
-Player movement commands are captured once per tick by polling the state of the relevant keys on the keyboard.  Movement commands in Minecraft are as follows:
+![](https://sr.ht/FQ_m.png)
 
-* **Move Forward/Backward**: moves in the direction that the player is looking.
-* **Strafe Left/Right**: moves perpendicular to the direction that the player is looking.
-* **Jump**: Applies a momentary impulse to player's vertical velocity if they are currently on the ground or in a fluid.
-* **Sneak**: Reduces the player height while also slowing movement.  Also applies some other gameplay effects.
+## Handle Input
 
-A player entity has `moveForward` and `moveStrafe` variables which are reset to 0 at the start of each tick.  If the **forward movement** key is pressed, `moveForward` is incremented by one.  If the **backwards movement** key is pressed, `moveForward` is decremented by one.  If the **strafe left** key is pressed, `moveStrafe` is incremented by one.  If the **strafe right** key is pressed, `moveStrafe` is decremented by one.  If the **sneak** key is pressed, `moveForward` and `moveStrafe` are multiplied by 0.3.
+Entity movement begins by capturing the entity's action state for the current tick.  This involves polling the current keyboard state (for player entities) or running the A.I. (for NPCs).  An entity can perform the following movement-related actions:
 
-To be continued...
+* **Move Forward/Backward**: moves in the direction that the entity is looking.  For a Player entity, the `moveForward` property is set to 1 if the **forward movement** key is held, -1 if the **backwards movement** key is pressed, and 0 if both keys are pressed.
+* **Strafe Left/Right**: moves perpendicular to the direction that the player is looking.  For a Player entity, the `moveStrafe` property is set to 1 if the **left movement** key is held, -1 if the **right movement** key is pressed, and 0 if both keys are pressed.
+* **Jump**: Applies a momentary impulse to entity's vertical velocity if the entity is currently on the ground.  For all entities, jumping increments `velocity.y` by 0.42.  If the entity is in water or lava, jumping increments `velocity.y` by 0.04.
+* **Sneak**: Reduces the player height while also slowing movement by 70% (multiplies the `moveForward` and `moveStrafe` properties by 0.3).
+
+## Apply Heading
+
+The `Entity::applyHeading` method performs different actions depending whether the entity is currently in water, lava, or neither.  Prior to branching, the entity's `moveForward` and `moveStrafe` properties are then multiplied by 0.98.  The purpose of this is not clear.
+
+### Converting a Heading Into A Velocity
+
+Notch uses the following implementation to convert the entity's `moveForward` and `moveStrafe` properties to its velocity.
+
+```
+Entity::ConvertHeading(strafe, forward, multiplier)
+{
+    var speed := SQRT(strafe * strafe + forward * forward);
+    if speed < 0.01 then
+        return Velocity.Zero
+        
+    speed := multiplier / MAX(speed, 1.0)
+        
+    strafe := strafe * speed
+    forward := forward * speed
+        
+    let yawYComponent := sin(rotationYaw)
+    let yawXComponent := cos(rotationYaw)
+     
+    let xComponent := strafe * yawXComponent - forward * yawYComponent
+    let zComponent := forward * yawXComponent + strafe * yawYComponent
+
+    return Velocity(xComponent, 0, zComponent)
+}
+```
+
+### Water Movement
+
+The entity's heading is converted into a velocity using a multiplier of 0.02, and added to the entity's current velocity.  The `Entity::moveEntity` method is invoked to move the entity using the current velocity as the proposed deltaX/Y/Z.
+
+#### Applying Drag & Gravity
+
+After the entity has been moved, the entity's velocity is multiplied by 0.8 to simulate drag, and 0.02 is subtracted from the vertical velocity to simulate gravity.  (Yes, both of these happen after the entity has been moved for the current tick.)
+
+#### Surface Breaching
+
+If the entity is colliding with an object next to it (e.g, a wall) and *¿the top of the entity is above the water?*, 0.3 is added to the vertical velocity.  This allows entities to jump out of the water when they reach a shoreline.
+
+### Lava Movement
+
+The entity's heading is converted into a velocity using a multiplier of 0.02, and added to the entity's current velocity.  The `Entity::moveEntity` method is invoked to move the entity using the current velocity as the proposed deltaX/Y/Z.
+
+#### Applying Drag & Gravity
+
+After the entity has been moved, the entity's velocity is multiplied by 0.5 to simulate drag, and 0.02 is subtracted from the vertical velocity to simulate gravity.
+
+*Note: Surface breaching from lava is identical to water*
+
+### Normal Movement
+
+TBD
 
 
 # Physics
