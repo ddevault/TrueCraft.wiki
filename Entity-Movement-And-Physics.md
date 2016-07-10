@@ -6,11 +6,11 @@ _Note: Minecraft Entity movement and physics code is a tangled mess.  To describ
 
 All entities have the following properties related to movement and physics:
 
-* `position`: The current X/Y/Z position of the entity in world space.  The position of an entity lies at the center of its bounding box along the X-axis & Z-axis, and at a variable offset from the minimum extent of entity's bounding box along the Y-axis which is referred to as the `yOffset`.  Typically an entity's `yOffset` equals its eye-height (1.62 for a player entity).  Sneaking, sleeping, dying, and other actions can change an entity's `yOffset`.
+* `position`: The current X/Y/Z position of the entity in world space.  The position of an entity lies at the center of its bounding box along the X-axis & Z-axis, and at a variable offset, referred to as the `yOffset`, from the minimum extent of entity's bounding box along the Y-axis.  Typically an entity's `yOffset` equals its eye-height (1.62 for a player entity).  Sneaking, sleeping, dying, and other actions can change an entity's `yOffset`.
 * `velocity`: Movement in Minecraft is measured in meters-per-tick.  An entity's velocity carries over between ticks.  Almost all changes to an entity's velocity are performed by adding or multiplying other values with the existing value.
-* `size`: The entity's width and height.  The width value is used for both the width and depth of the entity, thus the bounding box of all entities has a square base.  An entity's size is set once during initialization.  It is 0.6w x 1.8h for a player entity.
+* `size`: The entity's width and height.  The width value is used for both the width and depth of the entity, thus the bounding boxes of all entities has a square base.  An entity's size is set once during initialization.  It is 0.6w x 1.8h for a player entity.
 * `boundingBox`: Axis-aligned bounding box of the entity in world space.  Because the bounding box is in world-space, Notch must keep it synchronized with entity's position (and vis-versa).  Therefore updating an entity's bounding box should also be considered to update the entity's position (and the reverse) unless otherwise noted.
-* `rotationYaw`: The rotation of the entity around the vertical axis.  An entity's yaw is zero when looking in the direction of the positive Z-axis and increases as it rotates clockwise.
+* `rotationYaw`: The rotation of the entity around the Y-axis.  An entity's yaw is zero when facing in the direction of the positive Z-axis and increases as the entity rotates clockwise.
 
 ![](https://sr.ht/yevT.png)
 
@@ -26,24 +26,24 @@ Both values are reset each tick based on the current keys pressed (for players) 
 
 # Entity Movement
 
-![](https://sr.ht/FQ_m.png)
+![](https://sr.ht/E7Ry.png)
 
 ## Handle Input
 
 Entity movement begins by capturing the entity's action state for the current tick.  This involves polling the current keyboard state (for player entities) or running the A.I. (for NPCs).  An entity can perform the following movement-related actions:
 
-* **Move Forward/Backward**: moves in the direction that the entity is looking.  For a Player entity, the `moveForward` property is set to 1 if the **forward movement** key is held, -1 if the **backwards movement** key is pressed, and 0 if both keys are pressed.
-* **Strafe Left/Right**: moves perpendicular to the direction that the player is looking.  For a Player entity, the `moveStrafe` property is set to 1 if the **left movement** key is held, -1 if the **right movement** key is pressed, and 0 if both keys are pressed.
+* **Move Forward/Backward**: moves the entity in the direction it is currently facing.  For a Player entity, the `moveForward` property is set to 1 if the **forward movement** key is held, -1 if the **backwards movement** key is pressed, and 0 if both or neither keys are pressed.
+* **Strafe Left/Right**: moves the netity perpendicular to the direction it is currently facing.  For a Player entity, the `moveStrafe` property is set to 1 if the **left movement** key is held, -1 if the **right movement** key is pressed, and 0 if both or neither keys are pressed.
 * **Jump**: Applies a momentary impulse to entity's vertical velocity if the entity is currently on the ground.  For all entities, jumping increments `velocity.y` by 0.42.  If the entity is in water or lava, jumping increments `velocity.y` by 0.04.
 * **Sneak**: Reduces the player height while also slowing movement by 70% (multiplies the `moveForward` and `moveStrafe` properties by 0.3).
 
 ## Apply Heading
 
-The `Entity::applyHeading` method performs different actions depending whether the entity is currently in water, lava, or neither.  Prior to branching, the entity's `moveForward` and `moveStrafe` properties are then multiplied by 0.98.  The purpose of this is not clear.
+The `Entity::applyHeading` method performs different actions depending whether the entity is currently in water, lava, or neither.  Prior to branching, the entity's `moveForward` and `moveStrafe` properties are multiplied by 0.98.  The purpose of this is not clear.
 
-### Converting a Heading Into A Velocity
+### Convert a Heading Into A Velocity
 
-Notch uses the following implementation to convert the entity's `moveForward` and `moveStrafe` properties to its velocity.
+Notch uses the following implementation to convert an entity's `moveForward` and `moveStrafe` properties into a velocity vector.
 
 ```
 Entity::ConvertHeading(strafe, forward, multiplier)
@@ -69,29 +69,43 @@ Entity::ConvertHeading(strafe, forward, multiplier)
 
 ### Water Movement
 
-The entity's heading is converted into a velocity using a multiplier of 0.02, and added to the entity's current velocity.  The `Entity::moveEntity` method is invoked to move the entity using the current velocity as the proposed deltaX/Y/Z.
+The entity's heading is converted into a velocity using a multiplier of 0.02, and added to the entity's current `velocity`.  The `Entity::moveEntity` method is invoked to move the entity using the current velocity as the proposed deltaX/Y/Z (See **Physics** below).
 
-#### Applying Drag & Gravity
+##### Apply Drag & Gravity
 
-After the entity has been moved, the entity's velocity is multiplied by 0.8 to simulate drag, and 0.02 is subtracted from the vertical velocity to simulate gravity.  (Yes, both of these happen after the entity has been moved for the current tick.)
+After the entity has been moved, its `velocity` is multiplied by 0.8 to simulate drag and 0.02 is subtracted from its `velocity.y` to simulate gravity.  *(Yes, both of these happen after the entity has been moved for the current tick.)*
 
-#### Surface Breaching
+##### Surface Breaching
 
-If the entity is colliding with an object next to it (e.g, a wall) and *¿the top of the entity is above the water?*, 0.3 is added to the vertical velocity.  This allows entities to jump out of the water when they reach a shoreline.
+If the entity is colliding with an object next to it (e.g, a wall) *¿and the top of the entity is above the water?*, 0.3 is added to the `velocity.y`.  This allows the entity to jump out of the water when it reaches a shoreline.
 
 ### Lava Movement
 
-The entity's heading is converted into a velocity using a multiplier of 0.02, and added to the entity's current velocity.  The `Entity::moveEntity` method is invoked to move the entity using the current velocity as the proposed deltaX/Y/Z.
+The entity's heading is converted into a velocity using a multiplier of 0.02, and added to the entity's current `velocity`.  The `Entity::moveEntity` method is invoked to move the entity using the current velocity as the proposed deltaX/Y/Z (See **Physics** below).
 
-#### Applying Drag & Gravity
+##### Apply Drag & Gravity
 
-After the entity has been moved, the entity's velocity is multiplied by 0.5 to simulate drag, and 0.02 is subtracted from the vertical velocity to simulate gravity.
+After the entity has been moved, its `velocity` is multiplied by 0.5 to simulate drag, and 0.02 is subtracted from its `velocity.y` to simulate gravity.
 
 *Note: Surface breaching from lava is identical to water*
 
 ### Normal Movement
 
-TBD
+If the entity is on the ground, a multiplier is computed from the slipperiness of the block it is standing on using the implementation shown below.  Otherwise a constant 0.02 is used as the multiplier.  The entity's heading is converted into a velocity using this multiplier and added to the entity's current `velocity`.
+
+```
+// Default block sliperiness is 0.6
+var slipperiness := World.getVoxelAt(floor(position.x), floor(boundingBox.minimumY) - 1, floor(position.z)).blockType.slipperiness
+slipperiness := slipperiness * 0.91
+
+let multiplier := 0.1 * (0.1627714 / (slipperiness * slipperiness * slipperiness))
+```
+
+The `Entity::moveEntity` method is invoked to move the entity using the current velocity as the proposed deltaX/Y/Z (See **Physics** below).
+
+##### Apply Friction & Gravity
+
+After the entity has been moved, 0.08 is subtracted from its `velocity.y` to simulate gravity and then its `velocity.y` is multiplied by 0.98 (presumably to simulate air drag).  Its `velocity.x` and `velocity.z` are multiplied by the slipperiness of the block was standing on (before it moved), or 0.91 if not on the ground.  *(Yes, both of these happen after the entity has been moved for the current tick.)*
 
 
 # Physics
