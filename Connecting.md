@@ -1,11 +1,11 @@
 # Connecting with the new Minecraft Launcher
 
-After installing the new updated launcher from Microsoft/Mojang and logging int, follow the instructions below to create a new profile to use with truecraft.
+After installing the new updated launcher from Microsoft/Mojang and logging in, follow the instructions below to create a new profile to use with TrueCraft.
 
 1. Click the "Launch Options" tab. If the "Launch Options" is not showing, click the Menu icon (The one with the three bars)
 2. Click the "Add new" button
 3. Name your profile something you will remember.
-4. Click the Dropdown box and scroll down to the "old_beta" section and select "old_beta b1.7.3"
+4. Click the drop-down box and scroll down to the "old_beta" section and select "old_beta b1.7.3"
 5. Click the "Save" button
 6. Click the Minecraft button at the top or the "News" tab
 7. Use the arrow next to the current profile to select the profile you just created
